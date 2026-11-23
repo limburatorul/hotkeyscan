@@ -467,7 +467,7 @@ public partial class MainWindow : Window
         AutomationProperties.SetName(text, "Report text");
         var note = new TextBlock
         {
-            Text = "This is everything the e-mail will contain - delete any line you like. Your mail app opens with it; nothing is sent until you send it there.",
+            Text = "This is everything the e-mail will contain - delete any line you like. Your mail app opens with it (a long report goes on your clipboard, to paste there); nothing is sent until you send it there.",
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10), Style = (Style)FindResource("Hint"),
         };
         var send = new Button { Content = "Open in my mail app", IsDefault = true, Style = (Style)FindResource("Primary") };
@@ -487,11 +487,28 @@ public partial class MainWindow : Window
             Title = "Tell us about an unknown owner", Owner = this, Width = 560, Height = 520, ShowInTaskbar = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = (Brush)FindResource("Page"), Content = layout,
         };
-        send.Click += (_, _) => dialog.DialogResult = true;
+        const string mailto = "mailto:feedback@protagonistlabs.app?subject=HotkeyScan%20unknown%20owner&body=";
+        string url = "";
+        send.Click += (_, _) =>
+        {
+            url = mailto + Uri.EscapeDataString(text.Text.ReplaceLineEndings("\r\n"));
+            // Mail apps cut a mailto link somewhere past 2000 characters, and the process list alone is longer,
+            // so a long report travels on the clipboard and the e-mail says where it is.
+            if (url.Length > 1800)
+            {
+                try { Clipboard.SetText(text.Text.ReplaceLineEndings("\r\n")); }
+                catch (System.Runtime.InteropServices.ExternalException)
+                {
+                    MessageBox.Show(dialog, "Another program is holding the clipboard. Try again in a moment, or delete some lines so the report fits in the e-mail.",
+                        "Tell us", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+                url = mailto + Uri.EscapeDataString("The report is on your clipboard: paste it here (Ctrl+V), then send.\r\n\r\n");
+            }
+            dialog.DialogResult = true;
+        };
         if (dialog.ShowDialog() != true) return;
 
-        string url = "mailto:feedback@protagonistlabs.app?subject=HotkeyScan%20unknown%20owner&body="
-            + Uri.EscapeDataString(text.Text.ReplaceLineEndings("\r\n"));
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
 
@@ -516,7 +533,7 @@ public partial class MainWindow : Window
         declared = result.Declared;
         var clashes = AppScan.Clashes(declared);
         var byCombo = declared.Where(d => d.Text == null && !clashes.ContainsKey(d.Combo))
-            .GroupBy(d => d.Combo).ToDictionary(g => g.Key, g => g.First());
+            .GroupBy(d => d.Combo).ToDictionary(g => g.Key, g => g.ToList());   // every app on it, not just the first
         var swept = combos.ToHashSet();
 
         all.Clear();
@@ -528,8 +545,8 @@ public partial class MainWindow : Window
             if (clashes.ContainsKey(combo)) continue;   // listed once, below
             if (Reserved.TryGet(combo, out var what))
                 all.Add(new Row(combo.ToString(), "Windows - " + what, false));
-            else if (byCombo.TryGetValue(combo, out var d))
-                all.Add(new Row(combo.ToString(), $"{d.App} - {d.What}", false));
+            else if (byCombo.TryGetValue(combo, out var ds))
+                all.Add(new Row(combo.ToString(), string.Join("; ", ds.Select(d => $"{d.App} - {d.What}").Distinct()), false));
             else
             {
                 all.Add(new Row(combo.ToString(), "owner unknown", true));
@@ -539,12 +556,15 @@ public partial class MainWindow : Window
 
         foreach (var (combo, text) in clashes)
             all.Add(new Row(combo.ToString(), text, false));
-        foreach (var (combo, d) in byCombo)
+        foreach (var (combo, ds) in byCombo)
         {
             bool taken = result.Taken.Contains(combo);
             if (taken && swept.Contains(combo)) continue;   // already listed with the sweep
-            string? note = d.Source == AppScan.CardSource ? Held(d, taken) : taken ? null : "keyboard hook, nothing reserved";
-            all.Add(new Row(combo.ToString(), $"{d.App} - {d.What}" + (note is null ? "" : $"  ({note})"), false));
+            all.Add(new Row(combo.ToString(), string.Join("; ", ds.Select(d =>
+            {
+                string? note = d.Source == AppScan.CardSource ? Held(d, taken) : taken ? null : "keyboard hook, nothing reserved";
+                return $"{d.App} - {d.What}" + (note is null ? "" : $"  ({note})");
+            }).Distinct()), false));
         }
         foreach (var d in declared.Where(d => d.Text != null))
             all.Add(new Row(d.Text!, $"{d.App} - {d.What}  (keyboard hook - only \"Press it\" can confirm)", false));

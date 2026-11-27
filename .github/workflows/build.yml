@@ -1,0 +1,28 @@
+# Builds the release exe from source on GitHub's runner, so SignPath can check that a signed
+# file came from this repository. The signing step is added once SignPath accepts the project.
+name: Build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet run --project tests -c Release
+      # The csproj builds native\ (the hook) with the MSVC tools the runner already has.
+      - run: dotnet publish HotkeyScan.csproj -c Release -o publish
+      - uses: actions/upload-artifact@v5
+        with:
+          name: HotkeyScan
+          path: publish/HotkeyScan.exe
+          if-no-files-found: error

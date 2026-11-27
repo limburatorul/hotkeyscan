@@ -21,7 +21,7 @@ installed. Double-click and it starts.
 - **Not recognised? Tell us** — next to an unknown owner. It shows the report first (the
   combination, HotkeyScan version, Windows build and the names of running processes); delete any
   line, then it opens your mail app addressed to feedback@protagonistlabs.app. Nothing is sent by
-  HotkeyScan, and it never connects to the internet.
+  HotkeyScan itself (see *Privacy* below).
 - **Our own apps** — Lume, Frostpane and Auto Clicker list their hotkeys on their Protagonist Labs
   cards (`%APPDATA%\ProtagonistLabs\apps`). When two of them want the same combination, Check, the
   scan list and the status line say so once: *Lume and Frostpane both use Alt+Space — change it in
@@ -40,8 +40,8 @@ timeout).
   programs. **Games with anti-cheat may object — close games first.**
 - 64-bit and 32-bit programs are both covered (`hook64.dll`, and `hook32.dll` installed by a tiny
   `host32.exe`). They travel inside `HotkeyScan.exe` and are written to a temp folder only while a
-  search runs, then deleted (a folder still in use is swept on the next search). Unsigned, like
-  the exe.
+  search runs, then deleted (a folder still in use is swept on the next search). They are not
+  signed themselves; see *Code signing policy* below.
 - Programs running as administrator are reachable only when HotkeyScan runs as administrator too;
   when nothing is caught, the result says so.
 - It catches `RegisterHotKey` owners only. Keyboard-hook apps (Raycast, Discord, Steam's overlay)
@@ -135,6 +135,25 @@ dotnet publish -c Release -o dist
 | `AppScan.cs` | PowerToys / ShareX / OBS / AutoHotkey configs, our apps' cards, known apps |
 | `Ecosystem.cs` | the Protagonist Labs card: writing ours, reading the others (untrusted) |
 | `tests\` | card-reader tests on synthetic folders: `dotnet run --project tests` |
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). *(Applied for; releases up to 1.2.2 are unsigned.)*
+
+- `HotkeyScan.exe` on the [Releases](https://github.com/limburatorul/hotkeyscan/releases) page is
+  built from this repository by GitHub Actions (`.github/workflows/build.yml`), not on a personal PC.
+- Committers and reviewers: [limburatorul](https://github.com/limburatorul)
+- Approvers: [limburatorul](https://github.com/limburatorul). Every release is approved by hand
+  before it is signed.
+
+## Privacy
+
+HotkeyScan asks GitHub (`api.github.com`) for its latest release when it starts and once an hour,
+and when there is a newer one it downloads `HotkeyScan.exe` from GitHub and checks its SHA-256
+before swapping it in. The request carries no data about you or your PC beyond what any web
+request does (your IP address, seen by GitHub). Nothing else leaves the PC: **Tell us** only opens
+your own mail app with a report you can read and edit first.
 
 ## Licence
 

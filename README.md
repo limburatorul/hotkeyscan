@@ -41,7 +41,7 @@ timeout).
 - 64-bit and 32-bit programs are both covered (`hook64.dll`, and `hook32.dll` installed by a tiny
   `host32.exe`). They travel inside `HotkeyScan.exe` and are written to a temp folder only while a
   search runs, then deleted (a folder still in use is swept on the next search). They are not
-  signed themselves; see *Code signing policy* below.
+  signed themselves; only `HotkeyScan.exe` is.
 - Programs running as administrator are reachable only when HotkeyScan runs as administrator too;
   when nothing is caught, the result says so.
 - It catches `RegisterHotKey` owners only. Keyboard-hook apps (Raycast, Discord, Steam's overlay)
@@ -136,16 +136,12 @@ dotnet publish -c Release -o dist
 | `Ecosystem.cs` | the Protagonist Labs card: writing ours, reading the others (untrusted) |
 | `tests\` | card-reader tests on synthetic folders: `dotnet run --project tests` |
 
-## Code signing policy
+## Code signing
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org). *(Applied for; releases up to 1.2.2 are unsigned.)*
-
-- `HotkeyScan.exe` on the [Releases](https://github.com/limburatorul/hotkeyscan/releases) page is
-  built from this repository by GitHub Actions (`.github/workflows/build.yml`), not on a personal PC.
-- Committers and reviewers: [limburatorul](https://github.com/limburatorul)
-- Approvers: [limburatorul](https://github.com/limburatorul). Every release is approved by hand
-  before it is signed.
+Since 1.2.4 `HotkeyScan.exe` is digitally signed: publisher **Bogdan Tucu**, certificate by Certum. It is built and
+signed on the developer's PC, because the signing key can't be used by GitHub's runners; `.github/workflows/build.yml`
+builds the same source there, unsigned. The certificate is new, so SmartScreen can still show *"Windows protected your
+PC"* the first time: **More info → Run anyway**. Releases up to 1.2.2 are unsigned.
 
 ## Privacy
 

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package. msix.ps1 fills ${...} and packs it with dist\HotkeyScan.exe and the "Find the owner"
+     hook (hook64.dll, hook32.dll, host32.exe from native\bin) beside it: in the package the hook is loaded from the
+     install folder, which every process may read, instead of being unpacked into Temp. Nothing here is
+     unvirtualized: HotkeyScan only reads other apps' cards, and its own card and settings may stay in the package's
+     private AppData. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop rescap">
+  <Identity Name="${IDENTITY}" Publisher="${PUBLISHER}" Version="${VERSION}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>${DISPLAY_NAME}</DisplayName>
+    <PublisherDisplayName>${PUBLISHER_DISPLAY}</PublisherDisplayName>
+    <Description>Finds which running program is holding a hotkey.</Description>
+    <Logo>assets\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <Application Id="HotkeyScan" Executable="HotkeyScan.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="${DISPLAY_NAME}" Description="${DISPLAY_NAME}" BackgroundColor="transparent"
+        Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- The other studio apps start HotkeyScan through this ("see who holds it"). -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="HotkeyScan.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="ProtagonistHotkeyScan.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

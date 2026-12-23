@@ -41,7 +41,9 @@ internal static class OwnerFinder
     /// Waits up to `seconds` for the user to press `combo`. Null when nothing was caught.
     public static async Task<Hit?> Find(Combo combo, int seconds)
     {
-        string dir = Extract();
+        // In the Store package the hook files sit beside the exe, where every process may read them;
+        // a copy in Temp would land in the package's private, redirected AppData that others cannot see.
+        string dir = Win32.Store ? AppContext.BaseDirectory : Extract();
         var caught = new TaskCompletionSource<uint>();
         Process? host = null;
         IntPtr dll = IntPtr.Zero, hook = IntPtr.Zero;
@@ -85,7 +87,7 @@ internal static class OwnerFinder
             host?.WaitForExit(2000);
             sink.Dispose();
             if (dll != IntPtr.Zero) FreeLibrary(dll);
-            Delete(dir);
+            if (!Win32.Store) Delete(dir);
         }
     }
 

@@ -9,7 +9,7 @@
     <RootNamespace>HotkeyScan</RootNamespace>
     <AssemblyName>HotkeyScan</AssemblyName>
 
-    <Version>1.2.2</Version>
+    <Version>1.2.4</Version>
     <Product>HotkeyScan</Product>
     <AssemblyTitle>HotkeyScan</AssemblyTitle>
     <Description>Finds which running program is holding a hotkey</Description>
@@ -51,6 +51,14 @@
   <Target Name="BuildNativeHook" BeforeTargets="BeforeBuild"
           Inputs="native\hook.c;native\host32.c;native\version.rc;native\build.cmd;$(MSBuildProjectFile)" Outputs="@(NativeHook)">
     <Exec Command="&quot;$(MSBuildProjectDirectory)\native\build.cmd&quot; $(Version)"/>
+  </Target>
+
+  <!-- Signed with the studio's certificate; a checkout without the tools folder beside it (GitHub's runner) stays unsigned. -->
+  <PropertyGroup>
+    <SignScript>$(MSBuildProjectDirectory)\..\tools\sign.ps1</SignScript>
+  </PropertyGroup>
+  <Target Name="SignPublished" AfterTargets="Publish" Condition="Exists('$(SignScript)')">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SignScript)&quot; &quot;$([System.IO.Path]::GetFullPath('$(PublishDir)'))HotkeyScan.exe&quot;"/>
   </Target>
 
 </Project>

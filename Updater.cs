@@ -25,6 +25,7 @@ internal static class Updater
         // Already swapped in: the running copy is now the .old file, so a second download could never be
         // swapped in and would only cost another 66 MB every check. Nothing more until the next start.
         if (waiting is not null) return waiting;
+        if (Win32.Store) return null;   // the Microsoft Store updates its own copy
         var exe = Environment.ProcessPath;
         // Only the published single-file exe replaces itself (under any name the user saved it as);
         // run from source or a build folder, Location is the HotkeyScan.dll beside it.

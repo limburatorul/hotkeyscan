@@ -8,3 +8,4 @@ publish/
 .ignore
 .claude/
 native/bin/
+store/

@@ -10,6 +10,19 @@ internal static class Win32
 {
     private const int ErrorHotkeyAlreadyRegistered = 1409;
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetCurrentPackageFullName(ref int length, StringBuilder? name);
+
+    /// The Microsoft Store build (an MSIX package): the Store updates it, and the hook files ship
+    /// inside the package. APPMODEL_ERROR_NO_PACKAGE (15700) means an ordinary exe.
+    public static readonly bool Store = Packaged();
+
+    private static bool Packaged()
+    {
+        int length = 0;
+        return GetCurrentPackageFullName(ref length, null) != 15700;
+    }
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
 

@@ -73,6 +73,7 @@ public partial class KeyMonitor : Window
     public KeyMonitor()
     {
         InitializeComponent();
+        Dialog.PaintCaption(this);
         Log.ItemsSource = rows;
         Chips.ItemsSource = chips;
         Checks.ItemsSource = Remaps.All()

@@ -75,6 +75,7 @@ public sealed class WhatsNewWindow : Window
     private WhatsNewWindow()
     {
         Title = "What's new — HotkeyScan";
+        Dialog.PaintCaption(this);
         Width = 1240; Height = 720; MinWidth = 700; MinHeight = 420;     // room for the list and a 960 x 170 banner
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = (Brush)FindResource("Page");

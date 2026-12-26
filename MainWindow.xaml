@@ -16,6 +16,7 @@
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
       <RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
     <!-- header -->
@@ -62,7 +63,6 @@
           <TextBlock.Resources><Style TargetType="Hyperlink"><Setter Property="Foreground" Value="{StaticResource Accent}"/></Style></TextBlock.Resources>
           Play PC games? <Hyperlink NavigateUri="https://protagonistlabs.app/shelf/?code=FREEAPP30&amp;utm_source=hotkeyscan&amp;utm_medium=app&amp;utm_campaign=recommend#pricing" RequestNavigate="Link_Navigate">Shelf</Hyperlink>, our game library that also backs up your saves, is 30% off for HotkeyScan users.
         </TextBlock>
-        <TextBlock x:Name="UpdateLine" Style="{StaticResource Hint}" Margin="0,2,0,0" Visibility="Collapsed"/>
       </StackPanel>
     </DockPanel>
 
@@ -164,5 +164,22 @@
 
     <TextBlock x:Name="Status" Grid.Row="4" Grid.ColumnSpan="2" Margin="2,12,0,0"
                Style="{StaticResource Hint}"/>
+
+    <!-- a downloaded update: a small bar at the bottom edge, and after Later one line -->
+    <Border x:Name="UpdateBar" Grid.Row="5" Grid.ColumnSpan="2" Style="{StaticResource CardPanel}" Margin="0,10,0,0" Padding="12,10" Visibility="Collapsed">
+      <DockPanel>
+        <StackPanel x:Name="UpdateButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+          <Button Content="Install and restart" Style="{StaticResource Primary}" Click="UpdateInstall_Click"/>
+          <Button Content="Later" Margin="8,0,0,0" Click="UpdateLater_Click"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="UpdateText" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock x:Name="UpdateNotes" Style="{StaticResource Hint}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="34"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <TextBlock x:Name="UpdateLine" Grid.Row="5" Grid.ColumnSpan="2" Style="{StaticResource Hint}" Margin="2,8,0,0" Visibility="Collapsed">
+      <Hyperlink x:Name="UpdateLink" Foreground="{StaticResource Accent}" Click="UpdateInstall_Click"><Run x:Name="UpdateLinkText"/></Hyperlink>
+    </TextBlock>
   </Grid>
 </Window>

@@ -11,6 +11,8 @@ HotkeyScan now tells you what changed, right here.
 - **1.2.2:** **Buy me a pizza** at the top of the window, in red, if you'd like to chip in. It glows softly every 10 seconds while the window is on screen, and keeps still when it's minimized, under your pointer, or when Windows animations are off. It's optional, and it goes toward code signing and a Steam listing.
 - **1.2.4:** **HotkeyScan is digitally signed now.** Windows names its publisher, Bogdan Tucu, instead of "Unknown publisher". Windows can still show "Windows protected your PC" for a while, until the new certificate has earned its trust: choose More info, then Run anyway.
 - **1.2.4:** **Scan them all** lists every app on a combination, and **Tell us** sends a long report through the clipboard, so none of it is cut off.
+- **1.2.5:** **A new version tells you quietly.** HotkeyScan fetches it by itself, checks it, and shows a small bar at the bottom of the window: **Install and restart**, or Later, which leaves one line with **Install version**.
+- **1.2.5:** Questions, messages, tooltips, scroll bars and check boxes now look like the rest of HotkeyScan.
 
 ## 1.1 | 2026-10-20 | Our own apps' hotkeys, and their clashes
 - Lume, Frostpane and Auto Clicker list their hotkeys on their cards, and HotkeyScan reads them with the rest.

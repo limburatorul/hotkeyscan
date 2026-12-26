@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Dialog.PaintCaption(this);
         VerdictList.ItemsSource = verdicts;
         Results.ItemsSource = shown;
         Loaded += Load;
@@ -108,11 +109,45 @@ public partial class MainWindow : Window
     private void Pizza_Click(object sender, RoutedEventArgs e) =>
         Process.Start(new ProcessStartInfo("https://buymeacoffee.com/protagonistlabs") { UseShellExecute = true });
 
+    private readonly Offered offered = new();
+
     private async Task CheckForUpdate()
     {
-        if (await Updater.UpdateInPlace() is not { } version) return;
-        UpdateLine.Text = $"HotkeyScan {version} is downloaded and checked. It starts the next time you open HotkeyScan.";
-        UpdateLine.Visibility = Visibility.Visible;
+        if (await Updater.UpdateInPlace() is { } version && offered.Found(version)) ShowUpdate();
+    }
+
+    /// The bar at the bottom edge, or the one line it folds into after Later.
+    private void ShowUpdate()
+    {
+        UpdateText.Text = $"Version {offered.Version} is ready";
+        UpdateNotes.Text = Updater.Notes;
+        UpdateNotes.Visibility = Updater.Notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateLinkText.Text = $"Install version {offered.Version}";
+        UpdateButtons.Visibility = Visibility.Visible;
+        UpdateBar.Visibility = offered.Folded ? Visibility.Collapsed : Visibility.Visible;
+        UpdateLine.Visibility = offered.Folded ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateInstall_Click(object sender, RoutedEventArgs e) => Install();
+
+    private void UpdateLater_Click(object sender, RoutedEventArgs e)
+    {
+        offered.Later();
+        ShowUpdate();
+    }
+
+    private void Install()
+    {
+        if (Updater.Restart()) { Application.Current.Shutdown(); return; }
+        // the file was changed on the disk: not run, said in the bar and fetched again
+        UpdateText.Text = "Update not installed";
+        UpdateNotes.Text = "The downloaded file could not be used. HotkeyScan is fetching it again.";
+        UpdateNotes.Visibility = Visibility.Visible;
+        UpdateButtons.Visibility = Visibility.Collapsed;
+        UpdateBar.Visibility = Visibility.Visible;
+        UpdateLine.Visibility = Visibility.Collapsed;
+        offered.Forget();
+        _ = CheckForUpdate();
     }
 
     private void ShowOffer() => OfferLine.Visibility = Visibility.Visible;
@@ -314,10 +349,8 @@ public partial class MainWindow : Window
         else if (tapVk != 0) what = HotkeyBox.Text.Trim();
         else return;
 
-        var go = MessageBox.Show(this,
-            $"This presses {what} for real - whatever owns it will actually fire.\n\nContinue?",
-            "Empirical test", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-        if (go != MessageBoxResult.OK) return;
+        if (!Dialog.Show(this, "Empirical test",
+            $"This presses {what} for real - whatever owns it will actually fire.\n\nContinue?", "Press it")) return;
 
         PressButton.IsEnabled = false;
         Status.Text = $"pressing {what}…";
@@ -400,13 +433,11 @@ public partial class MainWindow : Window
         if (current is not Combo combo) return;
         const int seconds = 10;
 
-        var go = MessageBox.Show(this,
+        if (!Dialog.Show(this, "Find the owner",
             $"To see who receives {combo}, HotkeyScan briefly loads a small hook DLL into running programs "
             + $"for up to {seconds} seconds, then removes it. Nothing leaves this PC.\n\n"
             + "Games with anti-cheat may object to that - close games first.\n\n"
-            + $"After you click OK, press {combo} yourself.",
-            "Find the owner", MessageBoxButton.OKCancel, MessageBoxImage.Information);
-        if (go != MessageBoxResult.OK) return;
+            + $"After you click Start, press {combo} yourself.", "Start")) return;
 
         foreach (var stale in verdicts.Where(v => v.Label == "owner").ToList())
             verdicts.Remove(stale);
@@ -489,6 +520,7 @@ public partial class MainWindow : Window
         };
         const string mailto = "mailto:feedback@protagonistlabs.app?subject=HotkeyScan%20unknown%20owner&body=";
         string url = "";
+        Dialog.PaintCaption(dialog);
         send.Click += (_, _) =>
         {
             url = mailto + Uri.EscapeDataString(text.Text.ReplaceLineEndings("\r\n"));
@@ -499,8 +531,7 @@ public partial class MainWindow : Window
                 try { Clipboard.SetText(text.Text.ReplaceLineEndings("\r\n")); }
                 catch (System.Runtime.InteropServices.ExternalException)
                 {
-                    MessageBox.Show(dialog, "Another program is holding the clipboard. Try again in a moment, or delete some lines so the report fits in the e-mail.",
-                        "Tell us", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Dialog.Show(dialog, "Tell us", "Another program is holding the clipboard. Try again in a moment, or delete some lines so the report fits in the e-mail.", "OK", cancel: false);
                     return;
                 }
                 url = mailto + Uri.EscapeDataString("The report is on your clipboard: paste it here (Ctrl+V), then send.\r\n\r\n");

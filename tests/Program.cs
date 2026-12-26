@@ -94,6 +94,77 @@ using (var notes = new StreamReader(typeof(Updater).Assembly.GetManifestResource
     Check(parsed && heads.Zip(heads.Skip(1)).All(p => Version.Parse(p.First[0].Trim()) > Version.Parse(p.Second[0].Trim())), "what's new: newest first");
 }
 
+// The waiting version: the whole bar, one line after Later, whole again for a newer one. Nothing floats.
+{
+    var shown = new Offered();
+    Check(shown.Found(new Version(9, 9, 9)) && shown.Version is not null && !shown.Folded, "a downloaded version shows as the bar");
+    shown.Later();
+    Check(shown.Folded && !shown.Found(new Version(9, 9, 9)) && shown.Folded && shown.Version == new Version(9, 9, 9), "Later folds it, and the small entry stays");
+    Check(shown.Found(new Version(9, 9, 10)) && !shown.Folded, "a newer version comes back whole");
+}
+
+// The updater against a release served on this PC: nothing is asked of GitHub and no real exe is touched.
+{
+    var dir = Path.Combine(root, "update");
+    Directory.CreateDirectory(dir);
+    var app = Path.Combine(dir, "HotkeyScan.exe");
+    var newer = Encoding.UTF8.GetBytes("the new HotkeyScan");
+    var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(newer)).ToLowerInvariant();
+    int downloads = 0;
+    byte[]? served = newer;   // null: the download fails
+    var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+    probe.Start(); int port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port; probe.Stop();
+    var web = new System.Net.HttpListener();
+    var url = $"http://localhost:{port}/";
+    web.Prefixes.Add(url);
+    web.Start();
+    _ = Task.Run(async () =>
+    {
+        while (web.IsListening)
+        {
+            var c = await web.GetContextAsync();
+            byte[] body = [];
+            if (c.Request.Url!.AbsolutePath == "/latest")
+                body = Encoding.UTF8.GetBytes($$"""{"tag_name":"v9.9.9","body":"## Notes\n- **Faster** scans, see [here](https://x).","assets":[{"name":"HotkeyScan.exe","size":{{newer.Length}},"digest":"sha256:{{sha}}","browser_download_url":"{{url}}exe"}]}""");
+            else { Interlocked.Increment(ref downloads); if (served is null) c.Response.StatusCode = 500; else body = served; }
+            c.Response.ContentLength64 = body.Length;
+            await c.Response.OutputStream.WriteAsync(body);
+            c.Response.Close();
+        }
+    });
+    string? started = null;
+    Updater.Feed = url + "latest";
+    Updater.Exe = () => app;
+    Updater.Start = e => started = e;
+    // each "start of the app" forgets what this run remembered
+    void NewStart() => typeof(Updater).GetField("waiting", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.SetValue(null, null);
+    void Old() { File.WriteAllText(app, "the old one"); File.Delete(app + ".old"); NewStart(); }
+    bool IsNew() => File.ReadAllBytes(app).SequenceEqual(newer);
+
+    Old(); served = null;
+    Check(await Updater.UpdateInPlace() is null && !IsNew() && !File.Exists(app + ".part"), "a failed download says nothing and leaves the exe");
+    served = newer;
+    var first = Updater.UpdateInPlace();
+    var second = Updater.UpdateInPlace();
+    Check(ReferenceEquals(first, second) && await first == new Version(9, 9, 9) && downloads == 2 && IsNew(),
+          "tried again: downloaded once without a question, two checks share one download, swapped in");
+    Check(Updater.Notes == "Faster scans, see here.", "the notice's line comes from the release notes: " + Updater.Notes);
+    Check(await Updater.UpdateInPlace() == new Version(9, 9, 9) && downloads == 2, "next check: still offered, not downloaded again");
+    NewStart();
+    Check(await Updater.UpdateInPlace() == new Version(9, 9, 9) && downloads == 2, "after a restart the file in place is reused");
+    Check(Updater.Restart() && started == app, "Install starts the verified exe");
+    Old(); await Updater.UpdateInPlace();   // a fresh swap, the old exe still beside it
+    started = null; File.WriteAllText(app, "somebody else's bytes!");
+    Check(!Updater.Restart() && started is null && File.ReadAllText(app) == "the old one", "changed after the download: not run, the old exe is back");
+    Check(await Updater.UpdateInPlace() == new Version(9, 9, 9) && downloads == 4 && IsNew(), "and it is downloaded again");
+    Old(); served = Encoding.UTF8.GetBytes("the new HotkeyScaN");
+    Check(await Updater.UpdateInPlace() is null && !IsNew() && !File.Exists(app + ".part") && !Updater.Restart() && started is null,
+          "wrong checksum: deleted, nothing to offer, nothing run");
+    Updater.Exe = () => null; Old(); served = newer;
+    Check(await Updater.UpdateInPlace() is null && downloads == 5, "a Store or source copy downloads nothing");
+    web.Stop();
+}
+
 Directory.Delete(root, true);
 Console.WriteLine(failures == 0 ? "all passed" : $"{failures} failed");
 return failures == 0 ? 0 : 1;
